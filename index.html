@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Калькулятор сделки — Международная поставка</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy:#0d1b2e; --navy-mid:#152541; --navy-light:#1e3558;
+    --amber:#e8a320; --amber-light:#f0b93a; --amber-pale:#fef3dc;
+    --cream:#f8f5f0; --white:#fff; --text:#1a2332; --text-mid:#4a5568; --text-light:#718096;
+    --border:#d8dfe8; --border-light:#edf0f5;
+    --success:#2e7d32; --success-bg:#e8f5e9;
+    --error:#c62828; --error-bg:#ffebee;
+    --input-bg:#f9fafc; --shadow:0 2px 12px rgba(13,27,46,0.08);
+    --radius:8px; --radius-lg:12px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Barlow',sans-serif;background:var(--cream);color:var(--text);min-height:100vh;font-size:15px;line-height:1.5}
+
+  /* HEADER */
+  header{background:var(--navy);position:sticky;top:0;z-index:100;box-shadow:0 2px 16px rgba(0,0,0,.3)}
+  .header-inner{max-width:1200px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:16px}
+  .logo-mark{width:40px;height:40px;background:var(--amber);border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .logo-mark svg{width:22px;height:22px;fill:var(--navy)}
+  .header-title h1{font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:700;letter-spacing:.5px;line-height:1.2;color:#fff}
+  .header-title p{font-size:12px;color:rgba(255,255,255,.55);letter-spacing:1.5px;text-transform:uppercase;font-weight:500}
+  .header-badge{margin-left:auto;background:var(--amber);color:var(--navy);font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;letter-spacing:1px;padding:5px 12px;border-radius:4px;text-transform:uppercase}
+
+  /* LAYOUT */
+  .container{max-width:1100px;margin:0 auto;padding:28px 20px 60px}
+
+  /* STATUS BANNER */
+  #status-banner{display:none;padding:14px 20px;border-radius:var(--radius);margin-bottom:20px;font-weight:500;font-size:15px;animation:slideIn .3s ease}
+  #status-banner.success{display:flex;align-items:center;gap:10px;background:var(--success-bg);color:var(--success);border:1px solid #a5d6a7}
+  #status-banner.error{display:flex;align-items:center;gap:10px;background:var(--error-bg);color:var(--error);border:1px solid #ef9a9a}
+  @keyframes slideIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+
+  /* RATES BAR */
+  .rates-bar{background:var(--navy-mid);border-radius:var(--radius) var(--radius) 0 0;padding:10px 18px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .rates-label{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,.5);margin-right:4px}
+  .rate-chip{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.08);border-radius:4px;padding:4px 10px;font-size:13px;color:#fff;border:1px solid transparent;transition:border-color .2s}
+  .rate-chip .cur{color:var(--amber);font-weight:700;font-family:'Barlow Condensed',sans-serif;font-size:14px}
+  .rate-chip .val{color:rgba(255,255,255,.9);font-weight:500;min-width:72px;display:inline-block}
+  .rate-chip .unit{color:rgba(255,255,255,.4);font-size:11px}
+  .rate-chip.ok{border-color:rgba(76,175,80,.4)} .rate-chip.ok .val{color:#a5d6a7}
+  .rate-chip.err{border-color:rgba(239,83,80,.4)} .rate-chip.err .val{color:#ef9a9a;font-size:11px}
+  .rate-chip.manual{border-color:rgba(232,163,32,.5)} .rate-chip.manual .val{color:var(--amber-light)}
+  .rates-status{font-size:11px;color:rgba(255,255,255,.35);letter-spacing:.5px;white-space:nowrap}
+  .rate-loading{color:var(--amber);font-size:12px;animation:pulse 1.2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+  .refresh-btn{margin-left:auto;display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);color:rgba(255,255,255,.6);font-family:'Barlow',sans-serif;font-size:11px;padding:4px 10px;border-radius:4px;cursor:pointer;transition:all .15s;white-space:nowrap}
+  .refresh-btn:hover{background:rgba(255,255,255,.14);color:#fff} .refresh-btn:disabled{opacity:.4;cursor:not-allowed}
+  .spin-icon{animation:spinR .8s linear infinite} @keyframes spinR{to{transform:rotate(360deg)}}
+
+  /* MANUAL RATES PANEL */
+  .manual-panel{display:none;background:rgba(14,27,50,.97);border-top:1px solid rgba(232,163,32,.3);padding:14px 18px;border-radius:0 0 var(--radius) var(--radius);margin-bottom:24px;animation:slideIn .3s ease}
+  .manual-panel.show{display:block}
+  .manual-notice{display:flex;align-items:flex-start;gap:8px;font-size:12px;color:rgba(255,255,255,.7);margin-bottom:12px;line-height:1.5}
+  .manual-notice a{color:var(--amber)}
+  .manual-fields{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}
+  .mf{display:flex;flex-direction:column;gap:4px}
+  .mf label{font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,.5)}
+  .mf input{width:155px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.15);color:#fff;border-radius:6px;padding:6px 10px;font-family:'Barlow',sans-serif;font-size:13px;outline:none}
+  .mf input:focus{border-color:var(--amber);background:rgba(255,255,255,.1)} .mf input::placeholder{color:rgba(255,255,255,.22)}
+  .diag{margin-top:8px;font-family:monospace;font-size:10px;color:rgba(255,255,255,.22);word-break:break-all;line-height:1.5}
+
+  /* Without bottom radius when manual panel hidden */
+  .rates-wrapper{margin-bottom:24px}
+  .rates-wrapper .rates-bar{border-radius:var(--radius)}
+  .rates-wrapper .rates-bar.has-panel{border-radius:var(--radius) var(--radius) 0 0}
+  .rates-wrapper .manual-panel{margin-bottom:0;border-radius:0 0 var(--radius) var(--radius)}
+
+  /* SECTION CARD */
+  .section-card{background:#fff;border-radius:var(--radius-lg);box-shadow:var(--shadow);margin-bottom:20px;overflow:hidden}
+  .section-header{background:var(--navy);padding:14px 22px;display:flex;align-items:center;gap:10px}
+  .section-num{background:var(--amber);color:var(--navy);font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;width:24px;height:24px;border-radius:4px;display:flex;align-items:center;justify-content:center}
+  .section-header h2{font-family:'Barlow Condensed',sans-serif;font-size:17px;font-weight:600;letter-spacing:.5px;color:#fff;text-transform:uppercase}
+  .section-body{padding:22px}
+  .section-divider{height:1px;background:var(--border-light);margin:20px 0}
+  .form-section-title{font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--text-light);padding-bottom:10px;border-bottom:1px solid var(--border-light);margin-bottom:16px}
+
+  /* FORM GRID */
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px 24px}
+  .form-grid.cols-3{grid-template-columns:1fr 1fr 1fr}
+  .col-span-2{grid-column:span 2}
+
+  /* FIELDS */
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field label{font-size:12px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--text-mid)}
+  .field label .req{color:var(--amber);margin-left:2px}
+  .field label .note{font-weight:400;font-size:11px;color:var(--text-light);letter-spacing:0;text-transform:none;display:block;margin-top:2px;line-height:1.4}
+  .tip{display:inline-block;width:15px;height:15px;background:var(--border);color:var(--text-mid);border-radius:50%;font-size:10px;font-weight:700;text-align:center;line-height:15px;cursor:help;margin-left:4px;position:relative}
+  .tip:hover::after{content:attr(data-tip);position:absolute;bottom:120%;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:6px 10px;border-radius:6px;font-size:11px;font-weight:400;white-space:pre-line;width:220px;text-align:left;z-index:10;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+
+  /* INPUTS */
+  input[type="text"],input[type="number"],select{width:100%;padding:9px 13px;border:1.5px solid var(--border);border-radius:var(--radius);background:var(--input-bg);font-family:'Barlow',sans-serif;font-size:14px;color:var(--text);transition:border-color .15s,box-shadow .15s;outline:none;-moz-appearance:textfield}
+  input[type="number"]::-webkit-outer-spin-button,input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none}
+  input:focus,select:focus{border-color:var(--amber);background:#fff;box-shadow:0 0 0 3px rgba(232,163,32,.12)}
+  select{cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%234a5568' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px;appearance:none;-webkit-appearance:none}
+  input.ef,select.ef{border-color:var(--error)!important;background:#fff8f8}
+  .field-error{font-size:11px;color:var(--error);font-weight:500;display:none;margin-top:2px}
+  .field-error.visible{display:block}
+  .amount-row{display:flex;gap:8px} .amount-row input{flex:1} .amount-row select{width:90px;flex-shrink:0}
+  .inco-row{display:flex;gap:8px} .inco-row select{width:130px;flex-shrink:0} .inco-row input{flex:1}
+
+  /* BUTTONS */
+  .btn-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:20px 22px;background:var(--navy);border-radius:0 0 var(--radius-lg) var(--radius-lg)}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border-radius:var(--radius);border:none;cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:700;letter-spacing:1px;text-transform:uppercase;transition:all .15s}
+  .btn-primary{background:var(--amber);color:var(--navy)} .btn-primary:hover{background:var(--amber-light);transform:translateY(-1px);box-shadow:0 4px 14px rgba(232,163,32,.4)} .btn-primary:disabled{opacity:.6;cursor:not-allowed;transform:none}
+  .btn-secondary{background:rgba(255,255,255,.1);color:#fff;border:1.5px solid rgba(255,255,255,.2)} .btn-secondary:hover{background:rgba(255,255,255,.15)}
+  .btn-spinner{display:none;width:16px;height:16px;border:2px solid rgba(13,27,46,.3);border-top-color:var(--navy);border-radius:50%;animation:spin .7s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* RESULTS */
+  #results-section{display:none;animation:fadeIn .4s ease}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+  .results-header{background:var(--navy);border-radius:var(--radius-lg) var(--radius-lg) 0 0;padding:16px 22px;display:flex;align-items:center;gap:12px}
+  .results-header h2{font-family:'Barlow Condensed',sans-serif;font-size:19px;font-weight:700;color:#fff;letter-spacing:.5px;text-transform:uppercase}
+  .deal-badge{margin-left:auto;background:var(--amber);color:var(--navy);font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:18px;padding:4px 16px;border-radius:6px;letter-spacing:1px}
+  .results-grid{background:#fff;padding:22px;border-radius:0 0 var(--radius-lg) var(--radius-lg);display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .ri{background:var(--cream);border-radius:var(--radius);padding:14px 16px;border-left:3px solid var(--border)}
+  .ri.hi{background:var(--amber-pale);border-left-color:var(--amber)}
+  .ri.profit{background:#eafbf2;border-left-color:#27ae60} .ri.loss{background:#fef2f2;border-left-color:#e74c3c}
+  .ri .rl{font-size:11px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--text-light);margin-bottom:4px}
+  .ri .rv{font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:700;color:var(--text);line-height:1.2}
+  .ri.hi .rv{color:#b07a00} .ri.profit .rv{color:#1e7e4e} .ri.loss .rv{color:#c0392b}
+  .ri .ru{font-size:13px;font-weight:500;color:var(--text-light);margin-left:3px}
+  .rf{grid-column:span 2}
+  .save-row{background:var(--navy-mid);border-radius:0 0 var(--radius-lg) var(--radius-lg);padding:14px 22px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .save-info{color:rgba(255,255,255,.5);font-size:13px}
+
+  /* RESPONSIVE */
+  @media(max-width:768px){
+    .form-grid,.form-grid.cols-3{grid-template-columns:1fr} .col-span-2{grid-column:span 1}
+    .results-grid{grid-template-columns:1fr} .rf{grid-column:span 1}
+    .header-badge{display:none} .container{padding:16px 14px 40px}
+    .section-body,.btn-row{padding:14px 16px} .manual-fields{flex-direction:column}
+    .mf input{width:100%}
+  }
+  @media(max-width:480px){.inco-row{flex-direction:column} .inco-row select{width:100%}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo-mark">
+      <svg viewBox="0 0 24 24"><path d="M12 2C8.5 2 5.5 3.8 4 6.5L2 18h20l-2-11.5C18.5 3.8 15.5 2 12 2zm0 3c1.7 0 3 1.3 3 3s-1.3 3-3 3-3-1.3-3-3 1.3-3 3-3zm0 8c3.3 0 6 1.1 6 2.5v1H6v-1c0-1.4 2.7-2.5 6-2.5z"/></svg>
+    </div>
+    <div class="header-title">
+      <h1>Калькулятор сделки</h1>
+      <p>Международная поставка · РФ → КНР · CNY</p>
+    </div>
+    <div class="header-badge">v1.0</div>
+  </div>
+</header>
+
+<div class="container">
+
+  <div id="status-banner"></div>
+
+  <!-- RATES WRAPPER -->
+  <div class="rates-wrapper">
+    <div class="rates-bar" id="rates-bar">
+      <span class="rates-label">Курсы к CNY</span>
+      <div class="rate-chip" id="chip-usd"><span class="cur">USD</span><span class="val" id="rv-usd"><span class="rate-loading">…</span></span><span class="unit">¥</span></div>
+      <div class="rate-chip" id="chip-eur"><span class="cur">EUR</span><span class="val" id="rv-eur"><span class="rate-loading">…</span></span><span class="unit">¥</span></div>
+      <div class="rate-chip" id="chip-rub"><span class="cur">RUB</span><span class="val" id="rv-rub"><span class="rate-loading">…</span></span><span class="unit">¥</span></div>
+      <button class="refresh-btn" id="refresh-btn" onclick="loadRates()">
+        <svg id="ri" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+        Обновить
+      </button>
+      <span class="rates-status" id="rates-status"></span>
+    </div>
+
+    <!-- MANUAL FALLBACK PANEL (показывается при ошибке загрузки) -->
+    <div class="manual-panel" id="manual-panel">
+      <div class="manual-notice">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="#e8a320" style="flex-shrink:0;margin-top:1px"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+        <span>Авто-загрузка курсов недоступна (CORS или таблица закрыта).
+Введите вручную из <a href="https://docs.google.com/spreadsheets/d/1YT9oXxiWYzxkVyDuQxOrfAF8As8Nxz83qSamGZTrRFY/edit" target="_blank">таблицы-справочника</a> — столбец D, последняя строка каждого листа.</span>
+      </div>
+      <div class="manual-fields">
+        <div class="mf"><label>USD / CNY</label><input type="number" id="m-usd" placeholder="напр. 7.2500" step="any" min="0" oninput="applyManual('USD')"></div>
+        <div class="mf"><label>EUR / CNY</label><input type="number" id="m-eur" placeholder="напр. 7.8300" step="any" min="0" oninput="applyManual('EUR')"></div>
+        <div class="mf"><label>RUB / CNY</label><input type="number" id="m-rub" placeholder="напр. 0.07850000" step="any" min="0" oninput="applyManual('RUB')"></div>
+      </div>
+      <div class="diag" id="diag"></div>
+    </div>
+  </div>
+
+  <!-- ══ SECTION 1 ══ -->
+  <div class="section-card">
+    <div class="section-header"><div class="section-num">1</div><h2>Товар и стороны сделки</h2></div>
+    <div class="section-body">
+      <div class="form-grid">
+
+        <div class="field">
+          <label>Наименование товара <span class="req">*</span></label>
+          <select id="product-name" onchange="onProductChange()">
+            <option value="">— выберите —</option>
+            <option value="Green Petcoke (GPC)">Green Petcoke (GPC)</option>
+            <option value="other">Указать другое…</option>
+          </select>
+          <span class="field-error" id="err-product-name">Выберите наименование товара</span>
+          <div id="pn-custom-wrap" style="display:none;margin-top:8px">
+            <input type="text" id="product-name-custom" placeholder="Введите наименование товара">
+            <span class="field-error" id="err-product-name-custom">Введите наименование товара</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Вариант номенклатуры <span class="req">*</span></label>
+          <div id="nom-sel-wrap">
+            <select id="nom-select">
+              <option value="">— выберите товар сначала —</option>
+              <option value="M2 (S:1,9%), STO 35892940-001-2022">M2 (S:1,9%), STO 35892940-001-2022</option>
+              <option value="Grade 3 by Naftan Refinery (Belarus) as per Quality Std ТU BY 300042199.070-2021">Grade 3 — Naftan Refinery (Belarus), ТU BY 300042199.070-2021</option>
+              <option value="M4 (S:4,2%), STO 35892940-001-2022">M4 (S:4,2%), STO 35892940-001-2022</option>
+              <option value="Grade B by Taneco Refinery (Russia) as per Quality Std 78689379-03-2016">Grade B — Taneco Refinery (Russia), 78689379-03-2016</option>
+            </select>
+          </div>
+          <div id="nom-text-wrap" style="display:none">
+            <input type="text" id="nom-text" placeholder="Введите вариант номенклатуры">
+          </div>
+          <span class="field-error" id="err-nom">Выберите или введите вариант номенклатуры</span>
+        </div>
+
+        <div class="field">
+          <label>Наименование покупателя <span class="req">*</span></label>
+          <input type="text" id="buyer" placeholder="Название компании-покупателя">
+          <span class="field-error" id="err-buyer">Введите наименование покупателя</span>
+        </div>
+
+        <div class="field">
+          <label>Наименование поставщика <span class="req">*</span></label>
+          <input type="text" id="supplier" placeholder="Название компании-поставщика">
+          <span class="field-error" id="err-supplier">Введите наименование поставщика</span>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SECTION 2 ══ -->
+  <div class="section-card">
+    <div class="section-header"><div class="section-num">2</div><h2>Параметры доставки</h2></div>
+    <div class="section-body">
+      <div class="form-grid">
+
+        <div class="field">
+          <label>Тип доставки по РФ <span class="req">*</span></label>
+          <select id="del-rf">
+            <option value="">— выберите —</option>
+            <option value="ж/д">Железнодорожный (ж/д)</option>
+            <option value="автотранспорт">Автотранспорт</option>
+            <option value="мультимодальная перевозка">Мультимодальная перевозка</option>
+          </select>
+          <span class="field-error" id="err-del-rf">Выберите тип доставки</span>
+        </div>
+
+        <div class="field">
+          <label>Тип доставки за пределами РФ <span class="req">*</span></label>
+          <select id="del-intl">
+            <option value="">— выберите —</option>
+            <option value="ж/д">Железнодорожный (ж/д)</option>
+            <option value="автотранспорт">Автотранспорт</option>
+            <option value="море">Морской</option>
+            <option value="мультимодальная перевозка">Мультимодальная перевозка</option>
+          </select>
+          <span class="field-error" id="err-del-intl">Выберите тип доставки</span>
+        </div>
+
+        <div class="field col-span-2">
+          <label>Условия поставки от поставщика (Инкотермс 2020) <span class="req">*</span></label>
+          <div class="inco-row">
+            <select id="inco-from">
+              <option value="">— базис —</option>
+              <optgroup label="Любой вид транспорта">
+                <option value="EXW">EXW — Ex Works</option><option value="FCA">FCA — Free Carrier</option>
+                <option value="CPT">CPT — Carriage Paid To</option><option value="CIP">CIP — Carriage and Insurance Paid To</option>
+                <option value="DAP">DAP — Delivered At Place</option><option value="DPU">DPU — Delivered at Place Unloaded</option>
+                <option value="DDP">DDP — Delivered Duty Paid</option>
+              </optgroup>
+              <optgroup label="Морской/речной транспорт">
+                <option value="FAS">FAS — Free Alongside Ship</option><option value="FOB">FOB — Free On Board</option>
+                <option value="CFR">CFR — Cost and Freight</option><option value="CIF">CIF — Cost, Insurance and Freight</option>
+              </optgroup>
+            </select>
+            <input type="text" id="inco-from-place" placeholder="Пункт поставки (город, порт…)">
+          </div>
+          <span class="field-error" id="err-inco-from">Выберите базис поставки</span>
+        </div>
+
+        <div class="field col-span-2">
+          <label>Условия поставки покупателю (Инкотермс 2020) <span class="req">*</span></label>
+          <div class="inco-row">
+            <select id="inco-to">
+              <option value="">— базис —</option>
+              <optgroup label="Любой вид транспорта">
+                <option value="EXW">EXW — Ex Works</option><option value="FCA">FCA — Free Carrier</option>
+                <option value="CPT">CPT — Carriage Paid To</option><option value="CIP">CIP — Carriage and Insurance Paid To</option>
+                <option value="DAP">DAP — Delivered At Place</option><option value="DPU">DPU — Delivered at Place Unloaded</option>
+                <option value="DDP">DDP — Delivered Duty Paid</option>
+              </optgroup>
+              <optgroup label="Морской/речной транспорт">
+                <option value="FAS">FAS — Free Alongside Ship</option><option value="FOB">FOB — Free On Board</option>
+                <option value="CFR">CFR — Cost and Freight</option><option value="CIF">CIF — Cost, Insurance and Freight</option>
+              </optgroup>
+            </select>
+            <input type="text" id="inco-to-place" placeholder="Пункт поставки (город, порт…)">
+          </div>
+          <span class="field-error" id="err-inco-to">Выберите базис поставки</span>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SECTION 3 ══ -->
+  <div class="section-card">
+    <div class="section-header"><div class="section-num">3</div><h2>Данные по сделке</h2></div>
+    <div class="section-body">
+
+      <div class="form-section-title">Объём и стоимость</div>
+      <div class="form-grid cols-3">
+
+        <div class="field">
+          <label>Количество, mt <span class="req">*</span></label>
+          <input type="number" id="quantity" min="0" step="any" placeholder="0.000">
+          <span class="field-error" id="err-quantity">Введите количество (положительное число)</span>
+        </div>
+
+        <div class="field col-span-2">
+          <label>Себестоимость товара на mt <span class="req">*</span></label>
+          <div class="amount-row">
+            <input type="number" id="cost-item" min="0" step="any" placeholder="0.00" oninput="updateFxDiff()">
+            <select id="cur-item" onchange="updateFxDiff()">
+              <option value="CNY">CNY</option><option value="USD">USD</option>
+              <option value="EUR">EUR</option><option value="RUB">RUB</option>
+            </select>
+          </div>
+          <span class="field-error" id="err-cost-item">Введите себестоимость (положительное число)</span>
+        </div>
+
+        <div class="field">
+          <label>Доставка по РФ на mt</label>
+          <div class="amount-row">
+            <input type="number" id="cost-rf" min="0" step="any" placeholder="0.00" oninput="updateFxDiff()">
+            <select id="cur-rf" onchange="updateFxDiff()">
+              <option value="CNY">CNY</option><option value="USD">USD</option>
+              <option value="EUR">EUR</option><option value="RUB">RUB</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Доставка за пределами РФ на mt</label>
+          <div class="amount-row">
+            <input type="number" id="cost-intl" min="0" step="any" placeholder="0.00" oninput="updateFxDiff()">
+            <select id="cur-intl" onchange="updateFxDiff()">
+              <option value="CNY">CNY</option><option value="USD">USD</option>
+              <option value="EUR">EUR</option><option value="RUB">RUB</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Стоимость ТЭО на mt</label>
+          <div class="amount-row">
+            <input type="number" id="cost-teo" min="0" step="any" placeholder="0.00" oninput="updateFxDiff()">
+            <select id="cur-teo" onchange="updateFxDiff()">
+              <option value="CNY">CNY</option><option value="USD">USD</option>
+              <option value="EUR">EUR</option><option value="RUB">RUB</option>
+            </select>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="section-divider"></div>
+      <div class="form-section-title">Коэффициенты и наценка</div>
+      <div class="form-grid cols-3">
+
+        <div class="field">
+          <label>Потери на весе, % <span class="req">*</span>
+            <span class="tip" data-tip="Если с поставщиком есть расхождения в весе — укажите не менее 1,5%.">?</span>
+            <span class="note">Мин. 1,5% при расхождениях с поставщиком</span>
+          </label>
+          <input type="number" id="weight-loss" min="0" max="100" step="any" placeholder="0.00">
+          <span class="field-error" id="err-weight-loss">Введите процент потерь (0–100)</span>
+        </div>
+
+        <div class="field">
+          <label>Курсовые разницы, % <span class="req">*</span>
+            <span class="tip" data-tip="Авто: 1% если хотя бы одна валюта не CNY.">?</span>
+            <span class="note">Авто: 1% при валюте ≠ CNY</span>
+          </label>
+          <input type="number" id="fx-diff" min="0" max="100" step="any" value="1">
+          <span class="field-error" id="err-fx-diff">Введите процент</span>
+        </div>
+
+        <div class="field">
+          <label>Банковские расходы, % <span class="req">*</span>
+            <span class="tip" data-tip="По умолчанию 0,2%.">?</span>
+          </label>
+          <input type="number" id="bank-fee" min="0" max="100" step="any" value="0.2">
+          <span class="field-error" id="err-bank-fee">Введите процент</span>
+        </div>
+
+        <div class="field">
+          <label>Наценка, % <span class="req">*</span></label>
+          <input type="number" id="markup" min="0" max="100" step="any" placeholder="5">
+          <span class="field-error" id="err-markup">Введите наценку</span>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="calc-btn" onclick="calculate()">
+        <span id="calc-spinner" class="btn-spinner"></span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm7 13H5v-.23c0-.62.28-1.2.76-1.58C7.47 15.82 9.64 15 12 15s4.53.82 6.24 2.19c.48.38.76.97.76 1.58V19z"/></svg>
+        Рассчитать сделку
+      </button>
+      <button class="btn btn-secondary" onclick="resetForm()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>
+        Сбросить
+      </button>
+      <span style="color:rgba(255,255,255,.35);font-size:12px;margin-left:auto">* — обязательные поля</span>
+    </div>
+  </div>
+
+  <!-- ══ RESULTS ══ -->
+  <div id="results-section">
+    <div class="results-header">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="var(--amber)"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+      <h2>Результаты расчёта</h2>
+      <div class="deal-badge" id="deal-number-badge">—</div>
+    </div>
+    <div class="results-grid">
+      <div class="ri rf hi"><div class="rl">Итого себестоимость сделки</div><div class="rv"><span id="r-cost">—</span><span class="ru">CNY</span></div></div>
+      <div class="ri"><div class="rl">Выручка на mt</div><div class="rv"><span id="r-rev-mt">—</span><span class="ru">CNY/mt</span></div></div>
+      <div class="ri hi"><div class="rl">Выручка по сделке</div><div class="rv"><span id="r-rev">—</span><span class="ru">CNY</span></div></div>
+      <div class="ri"><div class="rl">Валовая прибыль</div><div class="rv"><span id="r-gross">—</span><span class="ru">CNY</span></div></div>
+      <div class="ri"><div class="rl">Валовая прибыль, %</div><div class="rv"><span id="r-gross-pct">—</span><span class="ru">%</span></div></div>
+      <div class="ri"><div class="rl">Потери в весе</div><div class="rv"><span id="r-wl">—</span><span class="ru">CNY</span></div></div>
+      <div class="ri"><div class="rl">Финансовые расходы</div><div class="rv"><span id="r-fin">—</span><span class="ru">CNY</span></div></div>
+      <div class="ri profit rf" id="profit-block"><div class="rl">Прибыль по сделке</div><div class="rv"><span id="r-profit">—</span><span class="ru">CNY</span></div></div>
+      <div class="ri rf"><div class="rl">Рентабельность сделки</div><div class="rv"><span id="r-roi">—</span><span class="ru">%</span></div></div>
+    </div>
+    <div class="save-row">
+      <button class="btn btn-primary" id="save-btn" onclick="saveDeal()">
+        <span id="save-spinner" class="btn-spinner"></span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z"/></svg>
+        Сохранить в таблицу
+      </button>
+      <span class="save-info" id="save-info">Данные будут сохранены в Google Sheets «Расчёт сделок»</span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// CONFIG
+// ═══════════════════════════════════════════════════════════
+const SHEET_ID        = '1YT9oXxiWYzxkVyDuQxOrfAF8As8Nxz83qSamGZTrRFY';
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwhkgpPUpcheYDNRxhGxb_1heAo1iD_GgD3fgSkcO8LqoBwLlAlcgMSDvm4HEdBuZ7M/exec';
+
+// ═══════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════
+// EXCHANGE RATES
+// Источник: Google Sheets «Справочник курсов валют»
+// Столбец D, последняя заполненная строка каждого листа.
+//
+// МЕТОД: JSONP через динамический <script> тег.
+// Это единственный способ обращаться к внешним API из file://
+// — тег <script src> не блокируется CORS ни в каком режиме.
+//
+// Google gviz поддерживает параметр &callback=funcName,
+// тогда ответ приходит в виде вызова funcName({...}).
+// ═══════════════════════════════════════════════════════════
+let rates = { USD: null, EUR: null, RUB: null, CNY: 1 };
+
+/**
+ * Загружает данные листа через JSONP (работает и с file://, и с хостинга).
+ * Читает столбец D, возвращает последнее числовое значение снизу.
+ *
+ * @param {string} sheetName  — 'USD', 'EUR' или 'RUB'
+ * @returns {Promise<number>}
+ */
+function fetchRateJsonp(sheetName) {
+  return new Promise((resolve, reject) => {
+    // Уникальное имя коллбэка, чтобы параллельные вызовы не конфликтовали
+    const cbName = `_gvizCb_${sheetName}_${Date.now()}`;
+    let settled = false;
+
+    // Таймаут 10 секунд
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      delete window[cbName];
+      script.remove();
+      reject(new Error(`Таймаут загрузки листа «${sheetName}»`));
+    }, 10000);
+
+    // Глобальный коллбэк — gviz вызовет его с JSON-объектом
+    window[cbName] = function(json) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      delete window[cbName];
+      script.remove();
+
+      try {
+        // Проверяем статус ответа
+        if (json.status === 'error') {
+          const msg = json.errors?.[0]?.detailed_message || `Лист «${sheetName}» не найден`;
+          return reject(new Error(msg));
+        }
+
+        const rows = json.table?.rows || [];
+        if (!rows.length) return reject(new Error(`Лист «${sheetName}»: нет строк`));
+
+        // Ищем последнюю строку с числовым значением в столбце D (индекс 0,
+        // т.к. запрашиваем только select D — он становится первым столбцом)
+        for (let i = rows.length - 1; i >= 0; i--) {
+          const cell = rows[i]?.c?.[0];
+          if (!cell || cell.v === null || cell.v === undefined) continue;
+          const n = typeof cell.v === 'number' ? cell.v : parseFloat(String(cell.v).replace(',', '.'));
+          if (!isNaN(n) && n > 0) return resolve(n);
+        }
+        reject(new Error(`Лист «${sheetName}»: нет числовых данных в столбце D`));
+      } catch(e) {
+        reject(e);
+      }
+    };
+
+    // Формируем URL: tq=select D, формат json, коллбэк = наша функция
+    const tq  = encodeURIComponent('select D');
+    const src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}`
+              + `/gviz/tq?tqx=out:json;handler:${cbName}`
+              + `&sheet=${encodeURIComponent(sheetName)}&headers=0&tq=${tq}`;
+
+    const script = document.createElement('script');
+    script.src = src;
+    script.onerror = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      delete window[cbName];
+      reject(new Error(`Ошибка загрузки скрипта (нет сети или таблица закрыта)`));
+    };
+    document.head.appendChild(script);
+  });
+}
+
+// ── UI helpers ──────────────────────────────────────────────
+
+function setChip(cur, val, state) {
+  // state: 'loading' | 'ok' | 'err' | 'manual'
+  const lc   = cur.toLowerCase();
+  const chip = document.getElementById(`chip-${lc}`);
+  const el   = document.getElementById(`rv-${lc}`);
+  chip.className = 'rate-chip' + (state !== 'loading' ? ` ${state}` : '');
+  if (state === 'loading') {
+    el.innerHTML = '<span class="rate-loading">…</span>';
+  } else if (state === 'ok' || state === 'manual') {
+    // RUB — 8 знаков после запятой; USD, EUR — 4 знака
+    el.textContent = val.toFixed(cur === 'RUB' ? 8 : 4);
+  } else {
+    el.innerHTML = '<span style="color:#ef9a9a;font-size:11px">н/д</span>';
+  }
+}
+
+function showManualPanel(diagLines) {
+  const bar = document.getElementById('rates-bar');
+  document.getElementById('manual-panel').classList.add('show');
+  bar.classList.add('has-panel');
+  if (diagLines?.length) {
+    document.getElementById('diag').textContent = diagLines.join('  |  ');
+  }
+  // Восстанавливаем уже введённые вручную значения
+  ['USD','EUR','RUB'].forEach(c => {
+    const inp = document.getElementById(`m-${c.toLowerCase()}`);
+    if (inp?.value) applyManual(c);
+  });
+}
+
+// ── Главная функция загрузки ─────────────────────────────────
+
+async function loadRates() {
+  const btn    = document.getElementById('refresh-btn');
+  const icon   = document.getElementById('ri');
+  const status = document.getElementById('rates-status');
+
+  btn.disabled = true;
+  icon.classList.add('spin-icon');
+  status.textContent = 'загрузка…';
+  ['USD','EUR','RUB'].forEach(c => setChip(c, null, 'loading'));
+
+  // Загружаем три листа параллельно
+  const results = await Promise.allSettled([
+    fetchRateJsonp('USD'),
+    fetchRateJsonp('EUR'),
+    fetchRateJsonp('RUB')
+  ]);
+
+  const CURS = ['USD','EUR','RUB'];
+  let fails = 0;
+  const diag = [];
+
+  results.forEach((res, i) => {
+    const cur = CURS[i];
+    if (res.status === 'fulfilled') {
+      rates[cur] = res.value;
+      setChip(cur, res.value, 'ok');
+      diag.push(`✓ ${cur}: ${res.value}`);
+    } else {
+      rates[cur] = null;
+      setChip(cur, null, 'err');
+      fails++;
+      const msg = res.reason?.message || String(res.reason);
+      diag.push(`✗ ${cur}: ${msg}`);
+      console.error(`[Курс ${cur}]`, res.reason);
+    }
+  });
+
+  const now = new Date().toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'});
+
+  if (fails === 0) {
+    status.textContent = `обновлено в ${now}`;
+    document.getElementById('manual-panel').classList.remove('show');
+    document.getElementById('rates-bar').classList.remove('has-panel');
+  } else {
+    status.innerHTML = `<span style="color:#ef9a9a">ошибка (${fails}/3) · ${now}</span>`;
+    showManualPanel(diag);
+  }
+
+  btn.disabled = false;
+  icon.classList.remove('spin-icon');
+}
+
+// ── Ручной ввод ──────────────────────────────────────────────
+
+function applyManual(cur) {
+  const v = parseFloat(document.getElementById(`m-${cur.toLowerCase()}`).value);
+  if (!isNaN(v) && v > 0) {
+    rates[cur] = v;
+    setChip(cur, v, 'manual');
+  } else {
+    rates[cur] = null;
+    setChip(cur, null, 'err');
+  }
+}
+
+function getRate(c) {
+  if (c === 'CNY') return 1;
+  const r = rates[c];
+  return (r !== null && r !== undefined && !isNaN(r)) ? r : null;
+}
+
+// ═══════════════════════════════════════════════════════════
+// FORM LOGIC
+// ═══════════════════════════════════════════════════════════
+function onProductChange() {
+  const v = document.getElementById('product-name').value;
+  document.getElementById('pn-custom-wrap').style.display   = v==='other' ? 'block' : 'none';
+  document.getElementById('nom-sel-wrap').style.display     = v==='Green Petcoke (GPC)' ? 'block' : 'none';
+  document.getElementById('nom-text-wrap').style.display    = v==='other' ? 'block' : 'none';
+  if (v==='Green Petcoke (GPC)') document.getElementById('nom-select').value='';
+}
+
+function updateFxDiff() {
+  const curs = ['cur-item','cur-rf','cur-intl','cur-teo'].map(id=>document.getElementById(id).value);
+  if (curs.some(c=>c!=='CNY') && document.getElementById('fx-diff').value==='') {
+    document.getElementById('fx-diff').value = 1;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// VALIDATION
+// ═══════════════════════════════════════════════════════════
+const $  = id => document.getElementById(id);
+const se = (id,show) => { const e=$(id); if(e) e.classList.toggle('visible',show); };
+const mf = (id,err)  => { const e=$(id); if(e) e.classList.toggle('ef',err); };
+const pn = v => { if(v===''||v==null) return null; return parseFloat(String(v).replace(',','.')); };
+const pos = v => { const n=pn(v); return n!==null&&!isNaN(n)&&n>0; };
+const nn  = v => { const n=pn(v); return n!==null&&!isNaN(n)&&n>=0; };
+
+function validateAll() {
+  let ok = true;
+
+  const pname = $('product-name').value;
+  se('err-product-name',!pname); mf('product-name',!pname); if(!pname) ok=false;
+
+  if (pname==='other') {
+    const c=$('product-name-custom').value.trim();
+    se('err-product-name-custom',!c); mf('product-name-custom',!c); if(!c) ok=false;
+  }
+
+  let nomOk=false;
+  if (pname==='Green Petcoke (GPC)') { nomOk=!!$('nom-select').value; mf('nom-select',!nomOk); }
+  else if (pname==='other')          { nomOk=!!$('nom-text').value.trim(); mf('nom-text',!nomOk); }
+  se('err-nom',!nomOk&&!!pname); if(!nomOk&&!!pname) ok=false;
+
+  ['buyer','supplier'].forEach(id=>{ const v=$(id).value.trim(); se('err-'+id,!v); mf(id,!v); if(!v) ok=false; });
+  [['del-rf','err-del-rf'],['del-intl','err-del-intl'],['inco-from','err-inco-from'],['inco-to','err-inco-to']].forEach(([id,eid])=>{
+    const v=$(id).value; se(eid,!v); mf(id,!v); if(!v) ok=false;
+  });
+
+  const qty=$('quantity').value; se('err-quantity',!pos(qty)); mf('quantity',!pos(qty)); if(!pos(qty)) ok=false;
+  const ci=$('cost-item').value; se('err-cost-item',!pos(ci)); mf('cost-item',!pos(ci)); if(!pos(ci)) ok=false;
+  ['weight-loss','fx-diff','bank-fee','markup'].forEach(id=>{
+    const v=$(id).value; se('err-'+id,!nn(v)); mf(id,!nn(v)); if(!nn(v)) ok=false;
+  });
+  return ok;
+}
+
+// ═══════════════════════════════════════════════════════════
+// CALCULATE
+// ═══════════════════════════════════════════════════════════
+let lastResult = null, dealNum = null;
+
+const fmt = (n,d=2) => n===null||isNaN(n) ? '—'
+  : n.toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d});
+
+async function calculate() {
+  if (!validateAll()) {
+    showBanner('Заполните все обязательные поля, отмеченные *','error');
+    document.querySelector('.section-card').scrollIntoView({behavior:'smooth',block:'start'});
+    return;
+  }
+
+  const usedCurs = ['cur-item','cur-rf','cur-intl','cur-teo']
+    .map(id=>$(id).value).filter(c=>c!=='CNY');
+  const missing = [...new Set(usedCurs)].filter(c=>!rates[c]);
+  if (missing.length>0) {
+    document.getElementById('manual-panel').classList.add('show');
+    document.getElementById('rates-bar').classList.add('has-panel');
+    showBanner(`Нет курсов для: ${missing.join(', ')}. Введите вручную в панели выше.`,'error');
+    window.scrollTo({top:0,behavior:'smooth'});
+    return;
+  }
+
+  const btn=$('calc-btn'), sp=$('calc-spinner');
+  btn.disabled=true; sp.style.display='inline-block';
+
+  try {
+    const qty  = pn($('quantity').value);
+    const ci   = pn($('cost-item').value),   cic=$('cur-item').value;
+    const crf  = pn($('cost-rf').value)||0,   crc=$('cur-rf').value;
+    const cint = pn($('cost-intl').value)||0, cnc=$('cur-intl').value;
+    const cteo = pn($('cost-teo').value)||0,  ctc=$('cur-teo').value;
+
+    const wlP = pn($('weight-loss').value)/100;
+    const fxP = pn($('fx-diff').value)/100;
+    const bkP = pn($('bank-fee').value)/100;
+    const mkP = pn($('markup').value)/100;
+
+    const totalCost = (ci*getRate(cic) + crf*getRate(crc) + cint*getRate(cnc) + cteo*getRate(ctc)) * qty;
+    const revTotal  = totalCost * (1+mkP);
+    const revPerMt  = revTotal / qty;
+    const grossCNY  = revTotal - totalCost;
+    const grossPct  = grossCNY/revTotal*100;
+    const wlCNY     = wlP*revTotal;
+    const finExp    = fxP*revTotal + bkP*totalCost;
+    const profit    = grossCNY - wlCNY - finExp;
+    const roi       = profit/grossCNY*100;
+
+    dealNum = await generateDealNumber();
+
+    lastResult = {
+      dealNum, totalCost, revPerMt, revTotal, grossCNY, grossPct, wlCNY, finExp, profit, roi,
+      qty, ci, cic, crf, crc, cint, cnc, cteo, ctc,
+      wlPct:pn($('weight-loss').value), fxPct:pn($('fx-diff').value),
+      bkPct:pn($('bank-fee').value), mkPct:pn($('markup').value)
+    };
+
+    $('deal-number-badge').textContent = dealNum;
+    $('r-cost').textContent    = fmt(totalCost);
+    $('r-rev-mt').textContent  = fmt(revPerMt);
+    $('r-rev').textContent     = fmt(revTotal);
+    $('r-gross').textContent   = fmt(grossCNY);
+    $('r-gross-pct').textContent = fmt(grossPct);
+    $('r-wl').textContent      = fmt(wlCNY);
+    $('r-fin').textContent     = fmt(finExp);
+    $('r-profit').textContent  = fmt(profit);
+    $('r-roi').textContent     = fmt(roi);
+
+    const pb=$('profit-block');
+    pb.classList.toggle('loss',profit<0); pb.classList.toggle('profit',profit>=0);
+
+    $('results-section').style.display='block';
+    $('results-section').scrollIntoView({behavior:'smooth',block:'start'});
+    showBanner(`✓ Расчёт выполнен. Номер сделки: ${dealNum}`,'success');
+
+  } catch(e) {
+    showBanner('Ошибка расчёта: '+e.message,'error');
+    console.error(e);
+  } finally {
+    btn.disabled=false; sp.style.display='none';
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// DEAL NUMBER
+// ═══════════════════════════════════════════════════════════
+async function generateDealNumber() {
+  const yr=new Date().getFullYear().toString().slice(-2), pfx=`UC${yr}`;
+  try {
+    if (APPS_SCRIPT_URL!=='ВСТАВЬТЕ_URL_APPS_SCRIPT_СЮДА') {
+      const r=await fetch(`${APPS_SCRIPT_URL}?action=lastDeal`);
+      const d=await r.json();
+      if (d.lastNumber) {
+        const n=parseInt(String(d.lastNumber).replace(pfx,''));
+        if (!isNaN(n)) return `${pfx}${String(n+1).padStart(4,'0')}`;
+      }
+    }
+  } catch(e){}
+  const key=`deal_counter_${yr}`;
+  const cnt=parseInt(localStorage.getItem(key)||'0')+1;
+  localStorage.setItem(key,cnt);
+  return `${pfx}${String(cnt).padStart(4,'0')}`;
+}
+
+// ═══════════════════════════════════════════════════════════
+// SAVE
+// ═══════════════════════════════════════════════════════════
+async function saveDeal() {
+  if (!lastResult) return;
+  const btn=$('save-btn'), sp=$('save-spinner');
+  btn.disabled=true; sp.style.display='inline-block';
+  try {
+    const pname=$('product-name').value;
+    const prodName = pname==='other' ? $('product-name-custom').value : pname;
+    const nom = pname==='Green Petcoke (GPC)' ? $('nom-select').value : $('nom-text').value;
+    const incoF=($('inco-from').value+' '+$('inco-from-place').value).trim();
+    const incoT=($('inco-to').value+' '+$('inco-to-place').value).trim();
+
+    const payload = { action:'saveDeal', data:{
+      'Номер сделки':lastResult.dealNum,
+      'Наименование товара':prodName,
+      'Вариант номенклатуры':nom,
+      'Наименование покупателя':$('buyer').value,
+      'Наименование поставщика':$('supplier').value,
+      'Тип доставки по РФ':$('del-rf').value,
+      'Тип доставки за пределами РФ до покупателя':$('del-intl').value,
+      'Условия поставки от поставщика по Инкотермс 2020':incoF,
+      'Условия поставки покупателю по Инкотермс 2020':incoT,
+      'Количество, mt':lastResult.qty,
+      'Себестоимость товара на mt':`${lastResult.ci} ${lastResult.cic}`,
+      'Стоимость доставки по РФ на mt':lastResult.crf||0,
+      'Стоимость доставки за пределами РФ до покупателя на mt':lastResult.cint||0,
+      'Стоимость ТЭО на mt':lastResult.cteo||0,
+      'Потери на весе, %':lastResult.wlPct,
+      'Курсовые разницы, %':lastResult.fxPct,
+      'Банковские расходы, %':lastResult.bkPct,
+      'Наценка, %':lastResult.mkPct,
+      'Итого себестоимость сделки, CNY':lastResult.totalCost,
+      'Выручка на mt, CNY':lastResult.revPerMt,
+      'Выручка по сделке в CNY':lastResult.revTotal,
+      'Валовая прибыль, CNY':lastResult.grossCNY,
+      'Валовая прибыль, %':lastResult.grossPct/100,
+      'Потери в весе, CNY':lastResult.wlCNY,
+      'Финансовые расходы, CNY':lastResult.finExp,
+      'Прибыль по сделке, CNY':lastResult.profit,
+      'Рентабельность сделки, %':lastResult.roi/100
+    }};
+
+    if (APPS_SCRIPT_URL==='ВСТАВЬТЕ_URL_APPS_SCRIPT_СЮДА') {
+      $('save-info').textContent='⚠ Apps Script не настроен. Вставьте URL в константу APPS_SCRIPT_URL.';
+      return;
+    }
+    const r=await fetch(APPS_SCRIPT_URL,{method:'POST',body:JSON.stringify(payload)});
+    const d=await r.json();
+    if (d.success) {
+      $('save-info').textContent=`✓ Сделка ${lastResult.dealNum} сохранена в Google Sheets`;
+      btn.disabled=true; btn.style.opacity='0.6';
+      showBanner(`✓ Данные сохранены в «Расчёт сделок»`,'success');
+    } else throw new Error(d.error||'Ошибка сервера');
+  } catch(e) {
+    showBanner('Ошибка сохранения: '+e.message,'error');
+  } finally {
+    if (!btn.style.opacity) btn.disabled=false;
+    sp.style.display='none';
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// UI HELPERS
+// ═══════════════════════════════════════════════════════════
+function showBanner(msg,type) {
+  const el=$('status-banner');
+  el.className=type;
+  el.innerHTML=(type==='success'
+    ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>'
+    : '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>'
+  )+msg;
+  el.style.display='flex';
+  el.scrollIntoView({behavior:'smooth',block:'nearest'});
+  if (type==='success') setTimeout(()=>el.style.display='none',6000);
+}
+
+function resetForm() {
+  if (!confirm('Сбросить все данные формы?')) return;
+  document.querySelectorAll('input[type="text"],input[type="number"]').forEach(el=>{
+    if (el.id==='fx-diff') el.value='1';
+    else if (el.id==='bank-fee') el.value='0.2';
+    else el.value='';
+  });
+  document.querySelectorAll('select').forEach(el=>el.value='');
+  document.querySelectorAll('.ef').forEach(el=>el.classList.remove('ef'));
+  document.querySelectorAll('.field-error.visible').forEach(el=>el.classList.remove('visible'));
+  $('results-section').style.display='none';
+  $('status-banner').style.display='none';
+  $('pn-custom-wrap').style.display='none';
+  $('nom-sel-wrap').style.display='none';
+  $('nom-text-wrap').style.display='none';
+  lastResult=null; dealNum=null;
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ═══════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  loadRates();
+  setInterval(loadRates, 600000);
+});
+</script>
+</body>
+</html>
